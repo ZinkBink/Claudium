@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' data: https: http: file: claudium:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; connect-src 'self' ws://localhost:*" />
+    <title>Claudium</title>
+    <script type="module" src="/ui/ui.ts"></script>
+  </head>
+  <body>
+    <div id="top">
+      <div id="tabstrip">
+        <div id="tabs"></div>
+        <button id="new-tab" class="icon-btn" title="New tab"></button>
+        <div class="drag-fill"></div>
+      </div>
+      <div id="toolbar">
+        <button id="back" class="icon-btn" title="Back"></button>
+        <button id="forward" class="icon-btn" title="Forward"></button>
+        <button id="reload" class="icon-btn" title="Reload"></button>
+        <button id="home" class="icon-btn" title="Home" hidden></button>
+        <div id="omnibox">
+          <span id="site-icon"></span>
+          <span id="site-label"></span>
+          <input id="address" spellcheck="false" autocomplete="off" placeholder="Search Google or type a URL" />
+          <button id="zoom-chip" hidden title="Reset zoom"></button>
+          <button id="star" class="icon-btn small" title="Bookmark this tab"></button>
+        </div>
+        <button id="downloads-btn" class="icon-btn" title="Downloads" hidden></button>
+        <button id="menu" class="icon-btn" title="Customise and control Claudium"></button>
+      </div>
+      <div id="bookmarks-bar"></div>
+    </div>
+
+    <div id="catcher" hidden></div>
+
+    <div id="suggestions" class="popup" hidden></div>
+
+    <div id="star-popup" class="popup panel" hidden>
+      <h3 id="star-heading">Bookmark added</h3>
+      <label class="field">Name <input id="star-name" spellcheck="false" /></label>
+      <label class="field">Folder <select id="star-folder"></select></label>
+      <div class="actions">
+        <button id="star-remove" class="btn">Remove</button>
+        <button id="star-done" class="btn primary">Done</button>
+      </div>
+    </div>
+
+    <div id="permission-popup" class="popup panel" hidden></div>
+    <div id="auth-popup" class="popup panel" hidden></div>
+    <div id="downloads-popup" class="popup panel" hidden></div>
+  </body>
+</html>

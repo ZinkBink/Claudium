@@ -1,0 +1,45 @@
+# Windows installer: npm run dist  ->  dist/ClaudiumSetup.exe
+appId: com.claudium.browser # also the AppUserModelID set in src/main/index.ts
+productName: Claudium
+copyright: Public domain (Unlicense)
+
+directories:
+  output: dist
+  buildResources: build
+
+# Main, preload and renderer are bundled by electron-vite into out/.
+# The only runtime dependency in node_modules is koffi.
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+  # koffi ships prebuilt binaries for every platform; keep only Windows x64.
+  - '!node_modules/koffi/build/koffi/{darwin,freebsd,linux,musl,openbsd}_*/**'
+  - '!node_modules/koffi/build/koffi/win32_{ia32,arm64}/**'
+  - '!node_modules/koffi/{src,doc,docs,vendor}/**'
+
+# Native .node files must live outside app.asar to be loaded.
+asarUnpack:
+  - node_modules/koffi/**
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: ClaudiumSetup.exe
+
+nsis:
+  # Per-user install into %LOCALAPPDATA%\Programs\Claudium, no admin prompt.
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Claudium
+  # Uninstall removes the program, shortcuts and registry entries.
+  # Your bookmarks/history in %APPDATA%\Claudium are kept (like Chrome);
+  # set this to true to delete them on uninstall too.
+  deleteAppDataOnUninstall: false
+  # Not registered as a browser / default handler for http, https or .html.
+
+publish: null

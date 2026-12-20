@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claudium pointer-lock test</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d22; font: 14px Consolas, monospace; color: #e8eaed; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; left: 12px; top: 12px; padding: 10px 12px; background: rgba(0,0,0,.6); border-radius: 6px; white-space: pre; line-height: 1.5; pointer-events: none; }
+  .pass { color: #81c995; } .fail { color: #f28b82; } .dim { color: #9aa0a6; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"></div>
+<script>
+// Click to lock the pointer. Press E to release it (like opening the inventory).
+// After each release this shows where the first mousemove landed vs the page centre
+// (PASS within 2 px), and after re-locking it logs the first movementX/Y.
+const canvas = document.getElementById('c')
+const hud = document.getElementById('hud')
+const ctx = canvas.getContext('2d')
+
+let inventoryOpen = false
+let awaitingFirstMove = false      // after an unlock
+let awaitingFirstLockedMove = false // after a lock
+let unlockTime = 0
+let settled = null                  // last position within 150 ms after unlock
+let mouse = { x: 0, y: 0 }
+let crosshairAngle = 0
+const results = { first: null, settledText: '', relock: null, history: [] }
+
+function resize() {
+  canvas.width = innerWidth * devicePixelRatio
+  canvas.height = innerHeight * devicePixelRatio
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0)
+}
+addEventListener('resize', resize)
+resize()
+
+canvas.addEventListener('click', () => {
+  if (!document.pointerLockElement && !inventoryOpen) canvas.requestPointerLock()
+})
+
+addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyE') return
+  if (document.pointerLockElement) {
+    inventoryOpen = true
+    document.exitPointerLock()
+  } else if (inventoryOpen) {
+    inventoryOpen = false
+    canvas.requestPointerLock() // keydown counts as a user gesture
+  }
+})
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement) {
+    awaitingFirstLockedMove = true
+    awaitingFirstMove = false
+  } else {
+    // Esc releases the lock too; treat it like the pause menu.
+    if (!inventoryOpen) inventoryOpen = true
+    awaitingFirstMove = true
+    unlockTime = performance.now()
+    settled = null
+    results.first = null
+    results.settledText = ''
+  }
+})
+
+addEventListener('mousemove', (e) => {
+  mouse = { x: e.clientX, y: e.clientY }
+  if (document.pointerLockElement) {
+    crosshairAngle += e.movementX * 0.01
+    if (awaitingFirstLockedMove) {
+      awaitingFirstLockedMove = false
+      const big = Math.abs(e.movementX) > 100 || Math.abs(e.movementY) > 100
+      results.relock = { mx: e.movementX, my: e.movementY, big }
+      results.history.unshift(`relock first move: movementX=${e.movementX} movementY=${e.movementY}${big ? '  <-- JUMP' : ''}`)
+    }
+    return
+  }
+  const cx = innerWidth / 2, cy = innerHeight / 2
+  if (awaitingFirstMove) {
+    awaitingFirstMove = false
+    const pass = Math.abs(e.clientX - cx) <= 2 && Math.abs(e.clientY - cy) <= 2
+    results.first = { x: e.clientX, y: e.clientY, cx, cy, pass, ms: Math.round(performance.now() - unlockTime) }
+    results.history.unshift(`unlock first move: (${e.clientX}, ${e.clientY}) expected (${cx}, ${cy}) ${pass ? 'PASS' : 'FAIL'}`)
+  }
+  if (performance.now() - unlockTime < 150) settled = { x: e.clientX, y: e.clientY }
+})
+
+function draw() {
+  const w = innerWidth, h = innerHeight
+  ctx.fillStyle = '#1b1d22'
+  ctx.fillRect(0, 0, w, h)
+  // A simple "world" that turns as you look around.
+  for (let i = 0; i < 24; i++) {
+    const x = ((i * 160 - crosshairAngle * 400) % (w + 160) + w + 160) % (w + 160) - 80
+    ctx.fillStyle = i % 2 ? '#3b6e3b' : '#4c8a4c'
+    ctx.fillRect(x, h * 0.55, 120, h * 0.45)
+  }
+  // Centre marker
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(w / 2 - 10, h / 2); ctx.lineTo(w / 2 + 10, h / 2)
+  ctx.moveTo(w / 2, h / 2 - 10); ctx.lineTo(w / 2, h / 2 + 10)
+  ctx.stroke()
+
+  if (inventoryOpen) {
+    const iw = Math.min(520, w - 40), ih = Math.min(320, h - 40)
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#c6c6c6'; ctx.fillRect(w / 2 - iw / 2, h / 2 - ih / 2, iw, ih)
+    ctx.fillStyle = '#8b8b8b'
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) {
+      ctx.fillRect(w / 2 - iw / 2 + 20 + c * ((iw - 40) / 9), h / 2 + 10 + r * 30, (iw - 40) / 9 - 4, 26)
+    }
+    ctx.fillStyle = '#3f3f3f'; ctx.font = '16px Consolas'; ctx.fillText('Inventory (press E to close)', w / 2 - iw / 2 + 20, h / 2 - ih / 2 + 30)
+    // Where the page thinks the cursor is
+    ctx.fillStyle = '#f28b82'; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 5, 0, Math.PI * 2); ctx.fill()
+  }
+
+  const f = results.first
+  const lines = [
+    document.pointerLockElement ? 'LOCKED  - press E to open the inventory (releases the mouse)' :
+      inventoryOpen ? 'UNLOCKED - press E to close the inventory (re-locks)' : 'Click the page to lock the mouse',
+    `page centre: (${w / 2}, ${h / 2})   devicePixelRatio: ${devicePixelRatio}`,
+    f ? `first mousemove after unlock: (${f.x}, ${f.y})  after ${f.ms} ms  ${f.pass ? 'PASS' : 'FAIL'}` :
+      'first mousemove after unlock: (waiting)',
+    settled ? `position 150 ms after unlock: (${settled.x}, ${settled.y})` : '',
+    results.relock ? `first movement after re-lock: movementX=${results.relock.mx} movementY=${results.relock.my}${results.relock.big ? '  JUMP' : '  ok'}` : '',
+    '',
+    'history:',
+    ...results.history.slice(0, 8)
+  ]
+  hud.innerHTML = ''
+  for (const line of lines) {
+    const div = document.createElement('div')
+    div.textContent = line
+    if (/PASS|  ok$/.test(line)) div.className = 'pass'
+    else if (/FAIL|JUMP/.test(line)) div.className = 'fail'
+    else if (line.startsWith('unlock') || line.startsWith('relock')) div.className = 'dim'
+    hud.append(div)
+  }
+  requestAnimationFrame(draw)
+}
+draw()
+</script>
+</body>
+</html>

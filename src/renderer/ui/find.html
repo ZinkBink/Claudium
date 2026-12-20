@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; connect-src 'self' ws://localhost:*" />
+    <title>Find</title>
+    <script type="module" src="/ui/find.ts"></script>
+  </head>
+  <body>
+    <div id="find">
+      <input id="q" spellcheck="false" autocomplete="off" />
+      <span id="count"></span>
+      <span class="sep"></span>
+      <button id="prev" class="icon-btn" title="Previous (Shift+Enter)"></button>
+      <button id="next" class="icon-btn" title="Next (Enter)"></button>
+      <button id="close" class="icon-btn" title="Close (Esc)"></button>
+    </div>
+  </body>
+</html>
