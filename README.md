@@ -4,7 +4,7 @@
 >
 > Claudium was made with assistance from Claude, Anthropic's AI assistant.
 
-A Chrome-style browser for Windows 10/11, made for web games such as Eaglercraft. It opens on [Eaglercraft Ranked](https://play.eaglercraftranked.com/client/current/) by default.
+A Chrome-style browser for Windows 10/11, made for web games such as Eaglercraft. It opens on [Eaglercraft Ranked](https://play.eaglercraftranked.com/client/current/) by default. It is not affiliated with, endorsed by or sponsored by Eaglercraft Ranked.
 
 ## Download
 
